@@ -32,8 +32,25 @@ export async function parseDicomFile(file: File): Promise<ParseOutcome> {
     const rows = dataSet.uint16(tag('00280010')) ?? 0
     const columns = dataSet.uint16(tag('00280011')) ?? 0
 
+    const transferSyntaxUID = dataSet.string(tag('00020010')) ?? '1.2.840.10008.1.2.1'
+    const bitsAllocated = dataSet.uint16(tag('00280100')) ?? 16
+    const bitsStored = dataSet.uint16(tag('00280101')) ?? bitsAllocated
+    const highBit = dataSet.uint16(tag('00280102')) ?? bitsStored - 1
+    const pixelRepresentation = dataSet.uint16(tag('00280103')) ?? 0
+    const photometricInterpretation = (dataSet.string(tag('00280004')) ?? 'MONOCHROME2').trim()
+    const wcRaw = dataSet.floatString(tag('00281050'))
+    const wwRaw = dataSet.floatString(tag('00281051'))
+    const windowCenter = wcRaw != null ? wcRaw : null
+    const windowWidth = wwRaw != null ? wwRaw : null
+    const rescaleSlope = dataSet.floatString(tag('00281053')) ?? 1
+    const rescaleIntercept = dataSet.floatString(tag('00281052')) ?? 0
+
     return {
-      file: { file, dataSet, sopInstanceUID, seriesInstanceUID, studyInstanceUID, instanceNumber, rows, columns },
+      file: {
+        file, dataSet, sopInstanceUID, seriesInstanceUID, studyInstanceUID, instanceNumber, rows, columns,
+        transferSyntaxUID, bitsAllocated, bitsStored, highBit, pixelRepresentation,
+        photometricInterpretation, windowCenter, windowWidth, rescaleSlope, rescaleIntercept,
+      },
       error: null,
     }
   } catch (err) {

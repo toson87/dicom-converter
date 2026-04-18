@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
-import type { DicomFile, DicomStudy, WorkspaceState } from '../types/dicom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { DicomFile, DicomSeries, DicomStudy, WorkspaceState } from '../types/dicom'
 import { addFileToWorkspace, parseDicomFile } from '../lib/dicom/parser'
 
 export interface LoadProgress {
@@ -14,6 +14,10 @@ export function useWorkspace() {
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState<LoadProgress>({ total: 0, processed: 0, failed: 0, currentFile: '' })
   const seenFiles = useRef<Set<string>>(new Set())
+
+  const [selectedStudyUID, setSelectedStudyUID] = useState<string | null>(null)
+  const [selectedSeriesUID, setSelectedSeriesUID] = useState<string | null>(null)
+  const [activeInstanceIndex, setActiveInstanceIndex] = useState(0)
 
   const addFiles = useCallback(async (files: File[]) => {
     setLoading(true)
@@ -49,9 +53,21 @@ export function useWorkspace() {
     setLoading(false)
   }, [])
 
+  const selectSeries = useCallback((studyUID: string, seriesUID: string) => {
+    setSelectedStudyUID(studyUID)
+    setSelectedSeriesUID(seriesUID)
+  }, [])
+
+  useEffect(() => {
+    setActiveInstanceIndex(0)
+  }, [selectedSeriesUID])
+
   const clearAll = useCallback(() => {
     seenFiles.current.clear()
     setState({ studies: new Map() })
+    setSelectedStudyUID(null)
+    setSelectedSeriesUID(null)
+    setActiveInstanceIndex(0)
   }, [])
 
   const totalInstances = useMemo(() => {
@@ -102,6 +118,16 @@ export function useWorkspace() {
 
   const studyList = useMemo((): DicomStudy[] => Array.from(state.studies.values()), [state.studies])
 
+  const activeSeries = useMemo((): DicomSeries | null => {
+    if (!selectedStudyUID || !selectedSeriesUID) return null
+    return state.studies.get(selectedStudyUID)?.series.get(selectedSeriesUID) ?? null
+  }, [state.studies, selectedStudyUID, selectedSeriesUID])
+
+  const activeInstance = useMemo((): DicomFile | null => {
+    if (!activeSeries) return null
+    return activeSeries.instances[activeInstanceIndex] ?? null
+  }, [activeSeries, activeInstanceIndex])
+
   return {
     studies: state.studies,
     studyList,
@@ -113,5 +139,12 @@ export function useWorkspace() {
     clearAll,
     getFilesForSeries,
     getFilesForSelectedSeries,
+    selectedStudyUID,
+    selectedSeriesUID,
+    activeInstanceIndex,
+    activeInstance,
+    activeSeries,
+    selectSeries,
+    setActiveInstance: setActiveInstanceIndex,
   }
 }

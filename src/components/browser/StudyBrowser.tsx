@@ -10,9 +10,11 @@ const MODALITY_COLOR: Record<string, 'blue' | 'green' | 'orange' | 'purple' | 'n
 interface StudyBrowserProps {
   studyList: DicomStudy[]
   selectedSeriesUIDs: Set<string>
+  previewSeriesUID: string | null
   onToggleSeries: (uid: string) => void
   onSelectAllInStudy: (studyUID: string) => void
   onDeselectAllInStudy: (studyUID: string) => void
+  onPreviewSeries: (studyUID: string, seriesUID: string) => void
   onAddFiles: () => void
   onClear: () => void
 }
@@ -20,9 +22,11 @@ interface StudyBrowserProps {
 export function StudyBrowser({
   studyList,
   selectedSeriesUIDs,
+  previewSeriesUID,
   onToggleSeries,
   onSelectAllInStudy,
   onDeselectAllInStudy,
+  onPreviewSeries,
   onAddFiles,
   onClear,
 }: StudyBrowserProps) {
@@ -131,22 +135,23 @@ export function StudyBrowser({
 
               {!isCollapsed && seriesArr.map(series => {
                 const checked = selectedSeriesUIDs.has(series.seriesInstanceUID)
+                const isPreviewed = previewSeriesUID === series.seriesInstanceUID
                 const modalityColor = MODALITY_COLOR[series.modality] ?? 'neutral'
                 return (
                   <div
                     key={series.seriesInstanceUID}
-                    onClick={() => onToggleSeries(series.seriesInstanceUID)}
+                    onClick={() => onPreviewSeries(study.studyInstanceUID, series.seriesInstanceUID)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: 8,
                       padding: '8px 14px 8px 28px',
                       cursor: 'pointer',
-                      background: checked ? 'rgba(31,111,235,0.12)' : 'transparent',
-                      borderLeft: checked ? '2px solid #1f6feb' : '2px solid transparent',
+                      background: isPreviewed ? 'rgba(126,231,135,0.08)' : checked ? 'rgba(31,111,235,0.08)' : 'transparent',
+                      borderLeft: isPreviewed ? '2px solid #7ee787' : checked ? '2px solid #1f6feb' : '2px solid transparent',
                     }}
-                    onMouseEnter={e => { if (!checked) e.currentTarget.style.background = '#161b22' }}
-                    onMouseLeave={e => { if (!checked) e.currentTarget.style.background = 'transparent' }}
+                    onMouseEnter={e => { if (!isPreviewed && !checked) e.currentTarget.style.background = '#161b22' }}
+                    onMouseLeave={e => { if (!isPreviewed && !checked) e.currentTarget.style.background = 'transparent' }}
                   >
                     <input
                       type="checkbox"

@@ -9,6 +9,16 @@ export interface DicomFile {
   instanceNumber: number
   rows: number
   columns: number
+  transferSyntaxUID: string
+  bitsAllocated: number
+  bitsStored: number
+  highBit: number
+  pixelRepresentation: number
+  photometricInterpretation: string
+  windowCenter: number | null
+  windowWidth: number | null
+  rescaleSlope: number
+  rescaleIntercept: number
 }
 
 export interface DicomSeries {
