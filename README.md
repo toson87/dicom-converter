@@ -1,6 +1,6 @@
 # DICOM → NIfTI Converter
 
-> **🌐 [toson87.github.io/dicom-converter](https://toson87.github.io/dicom-converter/)**
+## 🌐 [Use it now → https://toson87.github.io/dicom-converter/](https://toson87.github.io/dicom-converter/)
 
 A browser-based DICOM to NIfTI converter powered by [dcm2niix](https://github.com/rordenlab/dcm2niix) compiled to WebAssembly. All processing is 100% client-side — files never leave your browser.
 
@@ -59,3 +59,7 @@ A reference nginx config is at `nginx/dicom-converter.conf`. The `deploy.sh` scr
 ## License
 
 MIT — see [LICENSE](LICENSE)
+
+## Feedback
+
+Bug reports, feature requests, or general feedback welcome — reach out at minhson.to@gmail.com
