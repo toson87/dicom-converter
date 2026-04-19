@@ -6,18 +6,19 @@ interface SettingsFormProps {
 }
 
 const TOKENS = [
-  { token: '%f', desc: 'folder name' },
-  { token: '%p', desc: 'protocol name' },
+  { token: '%n', desc: 'patient name' },
+  { token: '%i', desc: 'patient ID' },
+  { token: '%x', desc: 'study ID' },
+  { token: '%U', desc: 'study description' },
   { token: '%t', desc: 'acquisition time' },
   { token: '%s', desc: 'series number' },
   { token: '%d', desc: 'series description' },
-  { token: '%n', desc: 'patient name' },
-  { token: '%i', desc: 'patient ID' },
-  { token: '%a', desc: 'coil name' },
-  { token: '%e', desc: 'echo number' },
+  { token: '%p', desc: 'protocol name' },
   { token: '%z', desc: 'sequence name' },
+  { token: '%e', desc: 'echo number' },
+  { token: '%a', desc: 'coil name' },
   { token: '%m', desc: 'manufacturer' },
-  { token: '%x', desc: 'study ID' },
+  { token: '%f', desc: 'folder name' },
 ]
 
 const rowStyle: React.CSSProperties = {
@@ -79,17 +80,18 @@ export function SettingsForm({ options, onChange }: SettingsFormProps) {
           }}
           spellCheck={false}
         />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px 10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 8px' }}>
           {TOKENS.map(({ token, desc }) => (
-            <span
+            <div
               key={token}
-              className="mono"
-              title={desc}
               onClick={() => set('filenameFormat', options.filenameFormat + token)}
-              style={{ fontSize: 13, color: '#58a6ff', cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'baseline', gap: 5, cursor: 'pointer', padding: '2px 4px', borderRadius: 3 }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#21262d')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
-              {token}
-            </span>
+              <span className="mono" style={{ fontSize: 13, color: '#58a6ff', flexShrink: 0 }}>{token}</span>
+              <span style={{ fontSize: 12, color: '#8b949e' }}>{desc}</span>
+            </div>
           ))}
         </div>
       </div>

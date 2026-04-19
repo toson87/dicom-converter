@@ -77,11 +77,23 @@ export default function App() {
   }, [workspace])
 
   const handleConvert = useCallback(() => {
-    const files = workspace.getFilesForSelectedSeries(selectedSeriesUIDs)
-    if (files.length === 0) return
+    const seriesList: Array<{ files: File[], filenameFormat: string }> = []
+    for (const study of workspace.studies.values()) {
+      const studyDesc = study.studyDescription.replace(/[/\\:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'unknown'
+      for (const series of study.series.values()) {
+        if (selectedSeriesUIDs.has(series.seriesInstanceUID)) {
+          const files = series.instances.map(i => i.file)
+          if (files.length > 0) {
+            const filenameFormat = options.filenameFormat.replace(/%U/g, studyDesc)
+            seriesList.push({ files, filenameFormat })
+          }
+        }
+      }
+    }
+    if (seriesList.length === 0) return
     setViewingBasename(null)
-    conversion.convert(files, options)
-  }, [workspace, selectedSeriesUIDs, options, conversion])
+    conversion.convert(seriesList, options)
+  }, [workspace.studies, selectedSeriesUIDs, options, conversion])
 
   const handleViewNifti = useCallback(async (group: ConvertedFileGroup) => {
     if (!group.niftiFile || !viewerRef.current) return
@@ -89,16 +101,17 @@ export default function App() {
     await viewerRef.current.loadFile(group.niftiFile)
   }, [])
 
-  // Auto-load first result and switch to NIfTI tab after conversion
+  // Step 1: switch to NIfTI tab as soon as results arrive
   useEffect(() => {
-    if (conversion.results.length > 0 && !viewingBasename) {
-      const first = conversion.results.find(g => g.niftiFile != null)
-      if (first) {
-        handleViewNifti(first)
-        setViewMode('nifti')
-      }
-    }
-  }, [conversion.results, viewingBasename, handleViewNifti])
+    if (conversion.results.length > 0) setViewMode('nifti')
+  }, [conversion.results.length])
+
+  // Step 2: load first result only after NIfTI tab (and viewer) is mounted
+  useEffect(() => {
+    if (viewMode !== 'nifti' || conversion.results.length === 0 || viewingBasename) return
+    const first = conversion.results.find(g => g.niftiFile != null)
+    if (first) handleViewNifti(first)
+  }, [viewMode, conversion.results, viewingBasename, handleViewNifti])
 
   const handleResetWindowLevel = useCallback((wc: number, ww: number) => {
     viewport.setWindowLevel(wc, ww)
@@ -170,19 +183,17 @@ export default function App() {
                   onResetWindowLevel={handleResetWindowLevel}
                   onFullReset={handleFullReset}
                 />
+              ) : conversion.results.length > 0 ? (
+                <NiftiViewer ref={viewerRef} />
               ) : (
-                conversion.results.length === 0 && !conversion.converting ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 12, color: '#484f58' }}>
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#30363d" strokeWidth="1.5">
-                      <rect x="2" y="2" width="20" height="20" rx="3"/>
-                      <path d="M8 12h8M12 8v8" strokeLinecap="round"/>
-                    </svg>
-                    <div style={{ fontSize: 14 }}>Select series and click Convert</div>
-                    <div style={{ fontSize: 12 }}>{selectedCount} series selected</div>
-                  </div>
-                ) : (
-                  <NiftiViewer ref={viewerRef} />
-                )
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 12, color: '#484f58' }}>
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#30363d" strokeWidth="1.5">
+                    <rect x="2" y="2" width="20" height="20" rx="3"/>
+                    <path d="M8 12h8M12 8v8" strokeLinecap="round"/>
+                  </svg>
+                  <div style={{ fontSize: 14 }}>Select series and click Convert</div>
+                  <div style={{ fontSize: 12 }}>{selectedCount} series selected</div>
+                </div>
               )}
             </div>
           )

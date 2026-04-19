@@ -10,6 +10,7 @@ export const NiftiViewer = forwardRef<NiftiViewerHandle>(function NiftiViewer(_,
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const nvRef = useRef<Niivue | null>(null)
   const objectURLRef = useRef<string | null>(null)
+  const attachPromiseRef = useRef<Promise<unknown> | null>(null)
 
   useEffect(() => {
     if (!canvasRef.current) return
@@ -19,7 +20,7 @@ export const NiftiViewer = forwardRef<NiftiViewerHandle>(function NiftiViewer(_,
       isColorbar: false,
     })
     nvRef.current = nv
-    nv.attachToCanvas(canvasRef.current)
+    attachPromiseRef.current = nv.attachToCanvas(canvasRef.current)
     return () => {
       if (objectURLRef.current) URL.revokeObjectURL(objectURLRef.current)
     }
@@ -29,6 +30,7 @@ export const NiftiViewer = forwardRef<NiftiViewerHandle>(function NiftiViewer(_,
     async loadFile(file: File) {
       const nv = nvRef.current
       if (!nv) return
+      await attachPromiseRef.current
       if (objectURLRef.current) URL.revokeObjectURL(objectURLRef.current)
       const url = URL.createObjectURL(file)
       objectURLRef.current = url

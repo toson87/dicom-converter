@@ -16,7 +16,7 @@ export function ViewerCanvas({ instance, viewport, onViewportChange, onResetWind
   const containerRef = useRef<HTMLDivElement>(null)
   const offscreenRef = useRef<HTMLCanvasElement | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const dragRef = useRef<{ mode: 'pan' | 'wl' | null; startX: number; startY: number } | null>(null)
+  const dragRef = useRef<{ mode: 'pan' | 'wl' | 'zoom' | null; startX: number; startY: number } | null>(null)
 
   useEffect(() => {
     try {
@@ -110,6 +110,10 @@ export function ViewerCanvas({ instance, viewport, onViewportChange, onResetWind
 
   function handleMouseDown(e: React.MouseEvent) {
     e.preventDefault()
+    if (e.button === 1) {
+      dragRef.current = { mode: 'zoom', startX: e.clientX, startY: e.clientY }
+      return
+    }
     const isRight = e.button === 2 || e.ctrlKey
     dragRef.current = {
       mode: isRight ? 'wl' : 'pan',
@@ -125,7 +129,10 @@ export function ViewerCanvas({ instance, viewport, onViewportChange, onResetWind
     dragRef.current.startX = e.clientX
     dragRef.current.startY = e.clientY
 
-    if (dragRef.current.mode === 'pan') {
+    if (dragRef.current.mode === 'zoom') {
+      const factor = Math.pow(1.01, -dy)
+      onViewportChange({ zoom: Math.max(0.1, Math.min(20, viewport.zoom * factor)) })
+    } else if (dragRef.current.mode === 'pan') {
       onViewportChange({ panX: viewport.panX + dx, panY: viewport.panY + dy })
     } else {
       const scaleFactor = Math.max(1, viewport.windowWidth / 256)
@@ -142,8 +149,6 @@ export function ViewerCanvas({ instance, viewport, onViewportChange, onResetWind
 
   function handleWheel(e: React.WheelEvent) {
     e.preventDefault()
-    const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1
-    onViewportChange({ zoom: Math.max(0.1, Math.min(20, viewport.zoom * factor)) })
   }
 
   function handleDoubleClick() {

@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-async function traverseFileEntry(entry: FileSystemEntry): Promise<File[]> {
+async function traverseFileEntry(entry: FileSystemEntry, path = ''): Promise<File[]> {
   if (entry.isFile) {
     return await new Promise<File[]>((resolve, reject) => {
       ;(entry as FileSystemFileEntry).file(
-        f => resolve([f]),
+        f => {
+          const relativePath = path ? `${path}/${f.name}` : f.name
+          ;(f as any)._webkitRelativePath = relativePath
+          resolve([f])
+        },
         err => reject(err),
       )
     })
@@ -18,7 +22,8 @@ async function traverseFileEntry(entry: FileSystemEntry): Promise<File[]> {
     if (batch.length === 0) break
     all.push(...batch)
   }
-  const nested = await Promise.all(all.map(traverseFileEntry))
+  const dirPath = path ? `${path}/${entry.name}` : entry.name
+  const nested = await Promise.all(all.map(e => traverseFileEntry(e, dirPath)))
   return nested.flat()
 }
 

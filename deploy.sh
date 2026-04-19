@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# One-shot build + deploy for the DICOM Converter static site.
+# Usage:  ./deploy.sh
 set -euo pipefail
 
 HERE="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -8,7 +10,7 @@ echo "==> Building production bundle..."
 npm run build
 
 echo "==> Installing nginx config (if changed)..."
-if ! sudo cmp -s nginx/dicom-converter.conf /etc/nginx/sites-available/dicom-converter 2>/dev/null; then
+if ! sudo cmp -s nginx/dicom-converter.conf /etc/nginx/sites-available/dicom-converter; then
   sudo cp nginx/dicom-converter.conf /etc/nginx/sites-available/dicom-converter
   sudo ln -sf /etc/nginx/sites-available/dicom-converter /etc/nginx/sites-enabled/dicom-converter
   echo "    nginx config updated"
@@ -24,5 +26,5 @@ echo "==> Validating and reloading nginx..."
 sudo nginx -t
 sudo systemctl reload nginx
 
-echo "==> Deployed. Sanity check on http://localhost/ ..."
+echo "==> Deployed. Hitting http://localhost/ for a sanity check..."
 curl -sS -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' http://localhost/

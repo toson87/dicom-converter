@@ -1,6 +1,5 @@
 {
   "name": "dicom-converter",
-  "private": true,
   "version": "1.0.0",
   "description": "Browser-based DICOM to NIfTI converter. All processing is done client-side — files never leave your browser.",
   "license": "MIT",
